@@ -542,7 +542,7 @@ cat << EOF | sudo tee /etc/cni/net.d/000-ovs.conf
             { "dst": "1100:200::1/24" }
         ],
         "ranges": [
-            [{ "subnet": "10.85.0.0/16" }],
+            [{ "subnet": "10.96.0.0/16" }],
             [{ "subnet": "1100:200::/24" }]
         ]
     }
