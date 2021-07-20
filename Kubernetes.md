@@ -605,3 +605,58 @@ This customization allows pods to get scheduled on the same node where control p
 ```
 kubectl taint nodes --all node-role.kubernetes.io/master:NoSchedule-
 ```
+
+## Increase the number of ports in a Linux bridge
+
+Large deployments can exhaust the number of ports in a bridge.  `journalctl -u
+crio` might give you an indication that the bridge cannot take more ports:
+
+```
+Error while adding pod to CNI network "crio": failed to connect "veth1315c848" to bridge cni0: exchange full
+```
+
+To increase the number of ports in a bridge to 16384, set `BR_PORT_BITS` to `14`
+in the Linux source `net/bridge/br_private.h`:
+
+```diff
+diff --git a/net/bridge/br_private.h b/net/bridge/br_private.h
+index d7d167e10b70..1a7f67f31f52 100644
+--- a/net/bridge/br_private.h
++++ b/net/bridge/br_private.h
+@@ -24,7 +24,7 @@
+
+ #define BR_HOLD_TIME (1*HZ)
+
+-#define BR_PORT_BITS   10
++#define BR_PORT_BITS   14
+ #define BR_MAX_PORTS   (1<<BR_PORT_BITS)
+
+ #define BR_MULTICAST_DEFAULT_HASH_MAX 4096
+```
+
+## Increase the number of entries in the ARP table
+
+Large deployments can overflow the ARP table.  In the console, you might see a
+message like this one:
+
+```
+neighbour: ndisc_cache: neighbor table overflow!
+```
+
+To increase the number of entries in the ARP table, tweak the values of its
+garbage collector for IPv4 and IPv6:
+
+```
+cat << EOF | sudo tee /etc/sysctl.d/k8s-arp.conf
+net.ipv4.neigh.default.gc_thresh2=1024
+net.ipv4.neigh.default.gc_thresh3=2048
+net.ipv6.neigh.default.gc_thresh2=1024
+net.ipv6.neigh.default.gc_thresh3=2048
+EOF
+```
+
+Apply changes:
+
+```
+sudo sysctl --system
+```
